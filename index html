@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>🔬 Physique des Hautes Énergies — Explorateur</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-deep: #0f0c29;
+    --bg-mid: #302b63;
+    --bg-soft: #24243e;
+    --text-primary: #e8e6f0;
+    --text-secondary: #b8b5c8;
+    --text-muted: #8a879e;
+    --accent-violet: #a78bfa;
+    --accent-gold: #fbbf24;
+    --accent-blue: #60a5fa;
+    --accent-rose: #f472b6;
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.4);
+    --shadow-deep: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, var(--bg-deep) 0%, var(--bg-mid) 50%, var(--bg-soft) 100%);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  header {
+    text-align: center;
+    padding: 60px 20px 50px;
+    background: linear-gradient(180deg, rgba(167, 139, 250, 0.08) 0%, transparent 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 40%, rgba(167, 139, 250, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 70% 60%, rgba(96, 165, 250, 0.1) 0%, transparent 40%);
+    animation: drift 20s ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-30px, 20px); }
+  }
+  header h1 {
+    font-size: 2.8em;
+    font-weight: 300;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-blue) 50%, var(--accent-gold) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+    z-index: 1;
+  }
+  header p {
+    margin-top: 15px;
+    color: var(--text-secondary);
+    font-style: italic;
+    font-weight: 300;
+    letter-spacing: 1px;
+    position: relative;
+    z-index: 1;
+  }
+
+  nav {
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15, 12, 41, 0.6);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+  }
+  .dropdown {
+    position: relative;
+    display: inline-block;
+  }
+  .dropdown-toggle {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.15) 0%, rgba(96, 165, 250, 0.15) 100%);
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
+    padding: 12px 30px 12px 20px;
+    cursor: pointer;
+    border-radius: 12px;
+    font-size: 1em;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(167, 139, 250, 0.15), inset 0 1px 0 rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 240px;
+    justify-content: space-between;
+  }
+  .dropdown-toggle:hover {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(96, 165, 250, 0.25) 100%);
+    box-shadow: 0 8px 30px rgba(167, 139, 250, 0.25), inset 0 1px 0 rgba(255,255,255,0.15);
+    transform: translateY(-1px);
+  }
+  .dropdown-toggle::after {
+    content: '▾';
+    font-size: 0.9em;
+    transition: transform 0.3s ease;
+  }
+  .dropdown.open .dropdown-toggle::after {
+    transform: rotate(180deg);
+  }
+  .dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(30, 27, 60, 0.85);
+    backdrop-filter: blur(25px) saturate(180%);
+    -webkit-backdrop-filter: blur(25px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    min-width: 280px;
+    padding: 8px;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-deep);
+  }
+  .dropdown.open .dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+  }
+  .dropdown-menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 0.95em;
+    text-align: left;
+    transition: all 0.2s ease;
+  }
+  .dropdown-menu button:hover {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.15), rgba(96, 165, 250, 0.1));
+    color: var(--text-primary);
+    transform: translateX(4px);
+  }
+  .dropdown-menu button.active {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.25), rgba(251, 191, 36, 0.15));
+    color: var(--accent-gold);
+    font-weight: 500;
+  }
+  .dropdown-menu button .icon {
+    font-size: 1.2em;
+    width: 24px;
+    text-align: center;
+  }
+
+  main { max-width: 1200px; margin: 40px auto; padding: 0 24px; }
+  .section { display: none; animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+  .section.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h2 {
+    font-size: 2em;
+    font-weight: 300;
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-rose) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  h3 {
+    color: var(--accent-blue);
+    margin: 20px 0 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .card {
+    background: linear-gradient(135deg, var(--glass) 0%, rgba(255, 255, 255, 0.03) 100%);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 28px;
+    margin-bottom: 24px;
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    box-shadow: var(--shadow-soft);
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.5), transparent);
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(167, 139, 250, 0.2);
+    border-color: rgba(167, 139, 250, 0.3);
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+
+  .particle {
+    text-align: center;
+    padding: 24px 20px;
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.08), rgba(96, 165, 250, 0.05));
+    border-radius: 16px;
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  }
+  .particle:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(167, 139, 250, 0.2);
+    border-color: rgba(167, 139, 250, 0.4);
+  }
+  .particle .symbol {
+    font-size: 2.8em;
+    font-weight: 300;
+    background: linear-gradient(135deg, var(--accent-rose), var(--accent-violet));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .particle strong { color: var(--text-primary); font-weight: 500; }
+
+  .article-item, .data-item, .supernova-item {
+    padding: 18px 22px;
+    border-left: 2px solid rgba(167, 139, 250, 0.4);
+    margin-bottom: 16px;
+    background: linear-gradient(90deg, rgba(167, 139, 250, 0.06), transparent);
+    border-radius: 0 12px 12px 0;
+    transition: all 0.3s ease;
+  }
+  .article-item:hover, .data-item:hover, .supernova-item:hover {
+    border-left-color: var(--accent-violet);
+    background: linear-gradient(90deg, rgba(167, 139, 250, 0.12), transparent);
+    transform: translateX(4px);
+  }
+  .article-item a, .data-item a {
+    color: var(--accent-blue);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .article-item a:hover { color: var(--accent-gold); }
+  .meta { font-size: 0.85em; color: var(--text-muted); margin-top: 8px; }
+
+  .loading { text-align: center; padding: 40px; color: var(--text-secondary); }
+  .spinner {
+    display: inline-block;
+    width: 36px; height: 36px;
+    border: 2px solid rgba(167, 139, 250, 0.2);
+    border-top-color: var(--accent-violet);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .stat {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(96, 165, 250, 0.15));
+    color: var(--text-primary);
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-weight: 500;
+    font-size: 0.9em;
+    margin: 4px;
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  .application { display: flex; gap: 20px; align-items: flex-start; }
+  .app-icon {
+    font-size: 2.5em;
+    min-width: 70px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.15), rgba(96, 165, 250, 0.1));
+    border-radius: 16px;
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+
+  .collider-viz {
+    height: 100px;
+    background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.3), rgba(96, 165, 250, 0.3), transparent);
+    position: relative;
+    margin: 24px 0;
+    border-radius: 50px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+  .collider-viz::before {
+    content: '💥';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2em;
+    animation: pulse 2.5s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.5));
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding: 18px;
+    background: var(--glass);
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(10px);
+  }
+  .filter-btn {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 16px;
+    cursor: pointer;
+    border-radius: 20px;
+    font-size: 0.85em;
+    transition: all 0.3s ease;
+  }
+  .filter-btn:hover {
+    border-color: var(--accent-violet);
+    color: var(--text-primary);
+    background: rgba(167, 139, 250, 0.1);
+  }
+  .filter-btn.active {
+    background: linear-gradient(135deg, var(--accent-violet), var(--accent-blue));
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
+  }
+
+  #collision-3d {
+    width: 100%;
+    height: 500px;
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    background: #000;
+    cursor: grab;
+    box-shadow: var(--shadow-deep);
+  }
+  #collision-3d:active { cursor: grabbing; }
+  .viz-controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .viz-controls button {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.15), rgba(96, 165, 250, 0.1));
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .viz-controls button:hover {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.3), rgba(96, 165, 250, 0.2));
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(167, 139, 250, 0.2);
+  }
+
+  .quiz-container {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.08), rgba(244, 114, 182, 0.05));
+    border: 1px solid rgba(167, 139, 250, 0.25);
+    border-radius: 20px;
+    padding: 36px;
+    text-align: center;
+    backdrop-filter: blur(15px);
+    box-shadow: var(--shadow-deep);
+  }
+  .quiz-question {
+    font-size: 1.3em;
+    color: var(--text-primary);
+    margin-bottom: 28px;
+    min-height: 60px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .quiz-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .quiz-option {
+    background: var(--glass);
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
+    padding: 16px;
+    cursor: pointer;
+    border-radius: 12px;
+    font-size: 1em;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .quiz-option:hover:not(:disabled) {
+    border-color: var(--accent-violet);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(167, 139, 250, 0.25);
+    background: rgba(167, 139, 250, 0.1);
+  }
+  .quiz-option.correct {
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.3), rgba(52, 211, 153, 0.15));
+    border-color: #34d399;
+    color: #a7f3d0;
+  }
+  .quiz-option.wrong {
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.3), rgba(248, 113, 113, 0.15));
+    border-color: #f87171;
+    color: #fecaca;
+  }
+  .quiz-option:disabled { cursor: not-allowed; }
+  .quiz-score {
+    font-size: 1.4em;
+    background: linear-gradient(135deg, var(--accent-gold), var(--accent-rose));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 20px 0;
+    font-weight: 500;
+  }
+  .quiz-feedback {
+    margin-top: 18px;
+    padding: 18px;
+    border-radius: 12px;
+    font-size: 0.95em;
+    line-height: 1.5;
+  }
+  .feedback-correct {
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.15), rgba(52, 211, 153, 0.05));
+    color: #a7f3d0;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+  }
+  .feedback-wrong {
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.15), rgba(248, 113, 113, 0.05));
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+  }
+
+  .supernova-item strong {
+    background: linear-gradient(135deg, var(--accent-rose), var(--accent-violet));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.15em;
+  }
+  .supernova-type {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(244, 114, 182, 0.25), rgba(167, 139, 250, 0.2));
+    color: var(--text-primary);
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.8em;
+    font-weight: 500;
+    margin-left: 10px;
+    border: 1px solid rgba(244, 114, 182, 0.3);
+  }
+
+  .error {
+    color: #fecaca;
+    padding: 18px;
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.1), rgba(248, 113, 113, 0.05));
+    border: 1px solid rgba(248, 113, 113, 0.2);
+    border-radius: 12px;
+    line-height: 1.6;
+  }
+  .error a { color: var(--accent-blue); text-decoration: underline; }
+
+  .primary-btn {
+    background: linear-gradient(135deg, var(--accent-violet), var(--accent-rose));
+    color: white;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    box-shadow: 0 8px 25px rgba(167, 139, 250, 0.3);
+    transition: all 0.3s ease;
+  }
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 35px rgba(167, 139, 250, 0.4);
+  }
+
+  a { color: var(--accent-blue); transition: color 0.2s; }
+  a:hover { color: var(--accent-gold); }
+
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--accent-violet), var(--accent-blue));
+    border-radius: 5px;
+  }
+
+  .api-status {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 0.8em;
+    margin: 4px;
+  }
+  .status-ok { background: rgba(52, 211, 153, 0.2); color: #a7f3d0; }
+  .status-error { background: rgba(248, 113, 113, 0.2); color: #fecaca; }
+  .status-loading { background: rgba(251, 191, 36, 0.2); color: #fde047; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔬 Physique des Hautes Énergies</h1>
+  <p>Un voyage au cœur de l'infiniment petit — avec des données réelles</p>
+</header>
+
+<nav>
+  <div class="dropdown" id="navDropdown">
+    <button class="dropdown-toggle" onclick="toggleDropdown()">
+      <span id="currentSection">🌌 Introduction</span>
+    </button>
+    <div class="dropdown-menu">
+      <button class="active" onclick="showSection('intro', this, '🌌 Introduction')">
+        <span class="icon">🌌</span> Introduction
+      </button>
+      <button onclick="showSection('particules', this, '⚛️ Les Particules')">
+        <span class="icon">⚛️</span> Les Particules
+      </button>
+      <button onclick="showSection('experiences', this, '🏛️ Le LHC & CERN')">
+        <span class="icon">🏛️</span> Le LHC & CERN
+      </button>
+      <button onclick="showSection('recherche', this, '📚 Dernières Recherches')">
+        <span class="icon">📚</span> Dernières Recherches
+      </button>
+      <button onclick="showSection('applications', this, '💡 Applications')">
+        <span class="icon">💡</span> Applications
+      </button>
+      <button onclick="showSection('donnees', this, '📊 Données Réelles')">
+        <span class="icon">📊</span> Données Réelles
+      </button>
+      <button onclick="showSection('supernovae', this, '🌟 Supernovae')">
+        <span class="icon">🌟</span> Supernovae
+      </button>
+      <button onclick="showSection('collision3d', this, '💥 Collision 3D')">
+        <span class="icon">💥</span> Collision 3D
+      </button>
+      <button onclick="showSection('quiz', this, '🎮 Mini-jeu')">
+        <span class="icon">🎮</span> Mini-jeu
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- INTRODUCTION -->
+<section id="intro" class="section active">
+  <h2>Qu'est-ce que la physique des hautes énergies ?</h2>
+  <div class="card">
+    <p style="font-size: 1.1em; line-height: 1.8;">
+      La <strong style="color: var(--accent-gold);">physique des hautes énergies</strong> (ou physique des particules) étudie les constituants fondamentaux
+      de la matière et les forces qui les gouvernent. Pour "voir" l'infiniment petit, les physiciens
+      accélèrent des particules à des vitesses proches de celle de la lumière et les font entrer en collision.
+    </p>
+    <div class="collider-viz"></div>
+    <p style="margin-top: 20px;">
+      🎯 <strong>Le but :</strong> Recréer les conditions qui prévalaient quelques instants après le Big Bang,
+      afin de découvrir de nouvelles particules et comprendre l'origine de l'Univers.
+    </p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>🔭 Le Modèle Standard</h3>
+      <p>La théorie qui décrit toutes les particules connues et trois des quatre forces fondamentales
+      (électromagnétique, forte, faible). Il a été complété par la découverte du <strong>boson de Higgs</strong> en 2012.</p>
+    </div>
+    <div class="card">
+      <h3>⚡ Les Accélérateurs</h3>
+      <p>Le <strong>Grand Collisionneur de Hadrons (LHC)</strong> au CERN est le plus grand et le plus puissant.
+      Il fait circuler des protons dans un anneau de 27 km, à 99.9999991% de la vitesse de la lumière.</p>
+    </div>
+    <div class="card">
+      <h3>🌠 Les Mystères</h3>
+      <p>La matière noire (27% de l'Univers), l'énergie noire (68%), l'asymétrie matière-antimatière...
+      autant de questions auxquelles la physique des hautes énergies tente de répondre.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📡 Statut des API</h3>
+    <p style="margin-bottom: 10px;">État de connexion aux sources de données :</p>
+    <div id="api-status">
+      <span class="api-status status-loading">🔄 Vérification en cours...</span>
+    </div>
+  </div>
+</section>
+
+<!-- PARTICULES -->
+<section id="particules" class="section">
+  <h2>⚛️ Les Particules Fondamentales</h2>
+  <p style="margin-bottom: 24px; color: var(--text-secondary);">Le Modèle Standard classe les particules en deux grandes familles : les <strong>fermions</strong> (constituants de la matière) et les <strong>bosons</strong> (vecteurs des forces).</p>
+
+  <h3>🔵 Les Quarks</h3>
+  <div class="grid">
+    <div class="particle"><div class="symbol">u</div><strong>Up</strong><div class="meta">Masse : 2.2 MeV/c²</div></div>
+    <div class="particle"><div class="symbol">d</div><strong>Down</strong><div class="meta">Masse : 4.7 MeV/c²</div></div>
+    <div class="particle"><div class="symbol">c</div><strong>Charm</strong><div class="meta">Masse : 1.27 GeV/c²</div></div>
+    <div class="particle"><div class="symbol">s</div><strong>Strange</strong><div class="meta">Masse : 96 MeV/c²</div></div>
+    <div class="particle"><div class="symbol">t</div><strong>Top</strong><div class="meta">Masse : 173 GeV/c² — la plus lourde !</div></div>
+    <div class="particle"><div class="symbol">b</div><strong>Bottom</strong><div class="meta">Masse : 4.18 GeV/c²</div></div>
+  </div>
+
+  <h3 style="margin-top: 32px;">🟢 Les Leptons</h3>
+  <div class="grid">
+    <div class="particle"><div class="symbol">e⁻</div><strong>Électron</strong><div class="meta">Masse : 0.511 MeV/c²</div></div>
+    <div class="particle"><div class="symbol">μ⁻</div><strong>Muon</strong><div class="meta">Masse : 105 MeV/c²</div></div>
+    <div class="particle"><div class="symbol">τ⁻</div><strong>Tau</strong><div class="meta">Masse : 1.77 GeV/c²</div></div>
+    <div class="particle"><div class="symbol">νₑ</div><strong>Neutrino électronique</strong><div class="meta">Masse : &lt; 1 eV/c²</div></div>
+    <div class="particle"><div class="symbol">νμ</div><strong>Neutrino muonique</strong><div class="meta">Masse : &lt; 0.17 eV/c²</div></div>
+    <div class="particle"><div class="symbol">ντ</div><strong>Neutrino tauique</strong><div class="meta">Masse : &lt; 15.5 eV/c²</div></div>
+  </div>
+
+  <h3 style="margin-top: 32px;">🔴 Les Bosons</h3>
+  <div class="grid">
+    <div class="particle"><div class="symbol">γ</div><strong>Photon</strong><div class="meta">Force électromagnétique</div></div>
+    <div class="particle"><div class="symbol">g</div><strong>Gluon</strong><div class="meta">Force forte — lie les quarks</div></div>
+    <div class="particle"><div class="symbol">W±, Z⁰</div><strong>Bosons W et Z</strong><div class="meta">Force faible — radioactivité</div></div>
+    <div class="particle"><div class="symbol">H</div><strong>Boson de Higgs</strong><div class="meta">Donne la masse (125 GeV/c²)</div></div>
+  </div>
+</section>
+
+<!-- EXPERIENCES -->
+<section id="experiences" class="section">
+  <h2>🏛️ Le LHC et les expériences du CERN</h2>
+  <div class="card">
+    <p>Le <strong>Grand Collisionneur de Hadrons</strong> (LHC) héberge 4 expériences principales :</p>
+    <ul style="margin-top: 15px; padding-left: 20px; line-height: 2;">
+      <li><strong>ATLAS</strong> et <strong>CMS</strong> : détecteurs "généralistes", ils ont co-découvert le boson de Higgs en 2012.</li>
+      <li><strong>ALICE</strong> : étudie le plasma de quarks et de gluons.</li>
+      <li><strong>LHCb</strong> : spécialisé dans l'asymétrie matière-antimatière.</li>
+    </ul>
+  </div>
+
+  <h3>📡 Jeux de données réels du CERN</h3>
+  <div id="cern-data"><div class="loading"><div class="spinner"></div><p>Connexion à l'API CERN Open Data...</p></div></div>
+</section>
+
+<!-- RECHERCHE -->
+<section id="recherche" class="section">
+  <h2>📚 Dernières recherches</h2>
+  <p style="margin-bottom: 20px; color: var(--text-secondary);">Articles récents publiés sur <strong>arXiv</strong>. Sélectionnez une catégorie :</p>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="changeArxivCategory('hep-ph', this)">hep-ph<br><small>Phénoménologie</small></button>
+    <button class="filter-btn" onclick="changeArxivCategory('hep-ex', this)">hep-ex<br><small>Expériences</small></button>
+    <button class="filter-btn" onclick="changeArxivCategory('hep-th', this)">hep-th<br><small>Théorie</small></button>
+    <button class="filter-btn" onclick="changeArxivCategory('hep-lat', this)">hep-lat<br><small>Sur réseau</small></button>
+    <button class="filter-btn" onclick="changeArxivCategory('quant-ph', this)">quant-ph<br><small>Quantique</small></button>
+    <button class="filter-btn" onclick="changeArxivCategory('astro-ph', this)">astro-ph<br><small>Astrophysique</small></button>
+    <button class="filter-btn" onclick="changeArxivCategory('gr-qc', this)">gr-qc<br><small>Relativité</small></button>
+  </div>
+
+  <div id="arxiv-data"><div class="loading"><div class="spinner"></div><p>Interrogation de l'API arXiv...</p></div></div>
+</section>
+
+<!-- APPLICATIONS -->
+<section id="applications" class="section">
+  <h2>💡 Applications concrètes</h2>
+  <p style="margin-bottom: 24px; color: var(--text-secondary);">La physique des hautes énergies a de nombreuses applications dans la vie quotidienne.</p>
+
+  <div class="card">
+    <div class="application">
+      <div class="app-icon">🏥</div>
+      <div>
+        <h3>Médecine : la thérapie hadronique</h3>
+        <p>Les accélérateurs de particules traitent certains cancers (protonthérapie).
+        Les technologies du CERN ont donné naissance au <strong>PET scan</strong>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="application">
+      <div class="app-icon">🌍</div>
+      <div>
+        <h3>Géophysique : les neutrinos et la Terre</h3>
+        <p>Les neutrinos traversent la Terre. En étudiant leur absorption, on peut sonder l'intérieur du globe.</p>
+        <p style="margin-top: 10px;"><strong>📡 Données sismiques récentes (API USGS) :</strong></p>
+        <div id="usgs-data"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="application">
+      <div class="app-icon">💻</div>
+      <div>
+        <h3>Le World Wide Web</h3>
+        <p>Inventé au <strong>CERN en 1989</strong> par Tim Berners-Lee pour partager les données entre physiciens.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="application">
+      <div class="app-icon">🔋</div>
+      <div>
+        <h3>Énergie : la fusion nucléaire</h3>
+        <p>Les recherches en physique des plasmas alimentent les projets de fusion nucléaire (ITER).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="application">
+      <div class="app-icon">🛰️</div>
+      <div>
+        <h3>Spatial et détecteurs</h3>
+        <p>Les détecteurs du LHC sont utilisés dans les satellites pour étudier les rayons cosmiques.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DONNEES -->
+<section id="donnees" class="section">
+  <h2>📊 Explorez les données réelles</h2>
+  <div class="card">
+    <h3>🔬 HEPData</h3>
+    <p>HEPData archive les données publiées dans les articles de physique des particules.</p>
+    <div style="margin-top: 12px;">
+      <span class="stat">~ 3000 publications</span>
+      <span class="stat">~ 700 collaborations</span>
+      <span class="stat">Données ouvertes (CC0)</span>
+    </div>
+    <p style="margin-top: 15px;">🌐 <a href="https://www.hepdata.net" target="_blank">Accéder à HEPData</a></p>
+  </div>
+
+  <div class="card">
+    <h3>🎯 Que faire avec ces données ?</h3>
+    <ul style="padding-left: 20px; line-height: 2;">
+      <li>Reproduire des analyses publiées</li>
+      <li>Entraîner des modèles d'IA</li>
+      <li>Enseigner la physique avec des données réelles</li>
+      <li>Explorer les distributions de masse invariante</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>🚀 Pour aller plus loin</h3>
+    <ul style="padding-left: 20px; line-height: 2;">
+      <li><a href="http://opendata.cern.ch" target="_blank">CERN Open Data Portal</a></li>
+      <li><a href="https://arxiv.org/list/hep-ph/recent" target="_blank">arXiv — Physique des hautes énergies</a></li>
+      <li><a href="https://inspirehep.net" target="_blank">INSPIRE-HEP (bibliographie)</a></li>
+      <li><a href="https://earthquake.usgs.gov" target="_blank">USGS — Données géophysiques</a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- SUPERNOVAE -->
+<section id="supernovae" class="section">
+  <h2>🌟 Supernovae récentes</h2>
+  <div class="card">
+    <p>Les <strong>supernovae</strong> sont des explosions stellaires cataclysmiques. Leur étude est cruciale pour comprendre :</p>
+    <ul style="margin-top: 10px; padding-left: 20px; line-height: 2;">
+      <li>La nucléosynthèse (formation des éléments lourds)</li>
+      <li>L'expansion de l'Univers</li>
+      <li>La formation des étoiles à neutrons et trous noirs</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>🔭 Dernières supernovae détectées</h3>
+    <div id="supernovae-data"><div class="loading"><div class="spinner"></div><p>Connexion à l'API OAC...</p></div></div>
+  </div>
+</section>
+
+<!-- COLLISION 3D -->
+<section id="collision3d" class="section">
+  <h2>💥 Simulation 3D d'une collision</h2>
+  <div class="card">
+    <p>Cette visualisation reproduit le principe d'une collision dans un détecteur comme ATLAS ou CMS.</p>
+    <p style="margin-top: 10px; color: var(--text-muted); font-style: italic;">🖱️ Cliquez et faites glisser pour tourner • Molette pour zoomer</p>
+    <div id="collision-3d"></div>
+    <div class="viz-controls">
+      <button onclick="triggerCollision()">💥 Nouvelle collision</button>
+      <button onclick="toggleRotation()">🔄 Rotation auto</button>
+      <button onclick="resetCamera()">📷 Réinitialiser vue</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔬 Que voit-on dans un détecteur ?</h3>
+    <ul style="padding-left: 20px; line-height: 2;">
+      <li><strong style="color: var(--accent-rose);">Trajectoires courbes</strong> : déviées par le champ magnétique</li>
+      <li><strong style="color: var(--accent-blue);">Gerbes de particules</strong> : désintégrations en cascade</li>
+      <li><strong style="color: var(--accent-gold);">Énergie déposée</strong> : mesurée par les calorimètres</li>
+      <li><strong style="color: var(--accent-violet);">Particules manquantes</strong> : signature possible de matière noire</li>
+    </ul>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="section">
+  <h2>🎮 Testez vos connaissances</h2>
+  <div class="card">
+    <p style="color: var(--text-secondary);">Répondez aux questions sur les particules élémentaires.</p>
+    <div class="quiz-score">Score : <span id="score">0</span> / <span id="total">0</span></div>
+  </div>
+
+  <div class="quiz-container">
+    <div class="quiz-question" id="quiz-question">Cliquez sur "Nouvelle question" pour commencer</div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div id="quiz-feedback"></div>
+    <button class="primary-btn" onclick="nextQuestion()" style="margin-top: 24px;">
+      🎲 Nouvelle question
+    </button>
+  </div>
+</section>
+
+</main>
+
+<script>
+// === DROPDOWN NAVIGATION ===
+function toggleDropdown() {
+  document.getElementById('navDropdown').classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+  const dropdown = document.getElementById('navDropdown');
+  if (!dropdown.contains(e.target)) {
+    dropdown.classList.remove('open');
+  }
+});
+
+function showSection(id, btn, label) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.dropdown-menu button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('currentSection').textContent = label;
+  document.getElementById('navDropdown').classList.remove('open');
+}
+
+// === CORS PROXY MULTIPLES ===
+const CORS_PROXIES = [
+  'https://api.allorigins.win/raw?url=',
+  'https://corsproxy.io/?',
+  'https://api.codetabs.com/v1/proxy?quest='
+];
+
+let currentProxyIndex = 0;
+
+async function fetchWithFallback(url, options = {}) {
+  // Essayer d'abord sans proxy (pour les APIs qui supportent CORS)
+  try {
+    const response = await fetch(url, { ...options, mode: 'cors' });
+    if (response.ok) return response;
+  } catch (e) {
+    console.log('Direct fetch failed, trying proxies...');
+  }
+
+  // Essayer chaque proxy
+  for (let i = 0; i < CORS_PROXIES.length; i++) {
+    try {
+      const proxyUrl = CORS_PROXIES[i] + encodeURIComponent(url);
+      const response = await fetch(proxyUrl, { ...options, mode: 'cors' });
+      if (response.ok) {
+        currentProxyIndex = i; // Sauvegarder le proxy qui fonctionne
+        return response;
+      }
+    } catch (e) {
+      console.log(`Proxy ${i} failed:`, e.message);
+      continue;
+    }
+  }
+
+  throw new Error('Tous les proxies ont échoué');
+}
+
+// === API STATUS TRACKING ===
+const apiStatus = {
+  cern: 'loading',
+  arxiv: 'loading',
+  usgs: 'loading',
+  supernovae: 'loading'
+};
+
+function updateApiStatus() {
+  const container = document.getElementById('api-status');
+  if (!container) return;
+  
+  const statusMap = {
+    loading: { text: '🔄 Chargement...', class: 'status-loading' },
+    ok: { text: '✅ Connecté', class: 'status-ok' },
+    error: { text: '❌ Erreur', class: 'status-error' }
+  };
+
+  let html = '';
+  const names = {
+    cern: 'CERN Open Data',
+    arxiv: 'arXiv',
+    usgs: 'USGS Séismes',
+    supernovae: 'Supernovae OAC'
+  };
+
+  for (const [api, status] of Object.entries(apiStatus)) {
+    const { text, class: cls } = statusMap[status];
+    html += `<span class="api-status ${cls}">${names[api]}: ${text}</span> `;
+  }
+
+  container.innerHTML = html;
+}
+
+// === CERN ===
+async function loadCernData() {
+  const container = document.getElementById('cern-data');
+  try {
+    const url = 'http://opendata.cern.ch/api/records?size=5&sort=mostrecent';
+    const response = await fetchWithFallback(url);
+    const data = await response.json();
+    if (!data.hits || !data.hits.hits) throw new Error('Format inattendu');
+    
+    apiStatus.cern = 'ok';
+    updateApiStatus();
+    
+    let html = '';
+    data.hits.hits.forEach(hit => {
+      const info = hit._source || {};
+      const title = info.title || 'Sans titre';
+      const exp = (info.experiment || ['?'])[0];
+      const year = info.date || '?';
+      const id = hit.id || '';
+      html += `
+        <div class="data-item">
+          <strong>${title}</strong>
+          <div class="meta">🏛️ ${exp} | 📅 ${year} | ID : ${id}</div>
+          <a href="http://opendata.cern.ch/record/${id}" target="_blank" style="font-size: 0.9em;">→ Voir sur le portail CERN</a>
+        </div>`;
+    });
+    container.innerHTML = html;
+  } catch (e) {
+    apiStatus.cern = 'error';
+    updateApiStatus();
+    container.innerHTML = `<div class="error">
+      ⚠️ Impossible de charger les données CERN (${e.message}).<br>
+      <strong>Solutions :</strong><br>
+      • Consultez directement <a href="http://opendata.cern.ch" target="_blank">opendata.cern.ch</a><br>
+      • Essayez de rafraîchir la page<br>
+      • Vérifiez votre connexion Internet
+    </div>`;
+  }
+}
+
+// === ARXIV ===
+async function loadArxivData(category = 'hep-ph') {
+  const container = document.getElementById('arxiv-data');
+  container.innerHTML = '<div class="loading"><div class="spinner"></div><p>Chargement...</p></div>';
+  try {
+    const url = `http://export.arxiv.org/api/query?search_query=cat:${category}&sortBy=submittedDate&sortOrder=descending&max_results=8`;
+    const response = await fetchWithFallback(url);
+    const text = await response.text();
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(text, 'text/xml');
+    const entries = xml.getElementsByTagName('entry');
+    if (entries.length === 0) throw new Error('Aucun article trouvé');
+    
+    apiStatus.arxiv = 'ok';
+    updateApiStatus();
+    
+    let html = '';
+    Array.from(entries).forEach(entry => {
+      const title = entry.getElementsByTagName('title')[0]?.textContent.trim().replace(/\s+/g, ' ') || '';
+      const summary = entry.getElementsByTagName('summary')[0]?.textContent.trim().replace(/\s+/g, ' ').substring(0, 250) + '...';
+      const link = entry.getElementsByTagName('id')[0]?.textContent.trim();
+      const published = entry.getElementsByTagName('published')[0]?.textContent.trim().substring(0, 10);
+      const authors = Array.from(entry.getElementsByTagName('author'))
+        .slice(0, 3)
+        .map(a => a.getElementsByTagName('name')[0]?.textContent)
+        .join(', ') + (entry.getElementsByTagName('author').length > 3 ? ' et al.' : '');
+      html += `
+        <div class="article-item">
+          <a href="${link}" target="_blank">${title}</a>
+          <div class="meta">👤 ${authors} | 📅 ${published}</div>
+          <p style="margin-top: 8px; font-size: 0.9em; color: var(--text-muted);">${summary}</p>
+        </div>`;
+    });
+    container.innerHTML = html;
+  } catch (e) {
+    apiStatus.arxiv = 'error';
+    updateApiStatus();
+    container.innerHTML = `<div class="error">
+      ⚠️ Impossible de charger arXiv (${e.message}).<br>
+      <strong>Solutions :</strong><br>
+      • Consultez <a href="https://arxiv.org/list/${category}/recent" target="_blank">arXiv.org</a> directement<br>
+      • Essayez une autre catégorie
+    </div>`;
+  }
+}
+
+function changeArxivCategory(category, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadArxivData(category);
+}
+
+// === USGS ===
+async function loadUsgsData() {
+  const container = document.getElementById('usgs-data');
+  try {
+    const url = 'https://earthquake.usgs.gov/earthquakes/feed/geojson/2.5/day';
+    const response = await fetch(url); // USGS supporte CORS nativement
+    const data = await response.json();
+    const quakes = data.features.slice(0, 5);
+    
+    apiStatus.usgs = 'ok';
+    updateApiStatus();
+    
+    let html = `<p style="margin: 10px 0;"><strong>${data.metadata.count}</strong> séismes ≥ 2.5 dans les dernières 24h :</p>`;
+    quakes.forEach(q => {
+      const props = q.properties;
+      const coords = q.geometry.coordinates;
+      html += `
+        <div class="data-item">
+          <strong>🌍 ${props.place}</strong>
+          <div class="meta">⚡ Magnitude : <strong style="color: var(--accent-gold);">${props.mag}</strong> | 📏 ${coords[2]} km | 🕐 ${new Date(props.time).toLocaleString('fr-FR')}</div>
+        </div>`;
+    });
+    container.innerHTML = html;
+  } catch (e) {
+    apiStatus.usgs = 'error';
+    updateApiStatus();
+    container.innerHTML = `<div class="error">
+      ⚠️ Données USGS indisponibles (${e.message}).<br>
+      Consultez <a href="https://earthquake.usgs.gov" target="_blank">earthquake.usgs.gov</a>
+    </div>`;
+  }
+}
+
+// === SUPERNOVAE ===
+async function loadSupernovaeData() {
+  const container = document.getElementById('supernovae-data');
+  try {
+    const url = 'https://api.astrocats.space/api/supernovae?limit=10';
+    const response = await fetchWithFallback(url);
+    const data = await response.json();
+    if (!data || data.length === 0) throw new Error('Aucune donnée');
+    
+    apiStatus.supernovae = 'ok';
+    updateApiStatus();
+    
+    let html = '';
+    data.slice(0, 10).forEach(sn => {
+      const name = sn.name || 'Inconnu';
+      const type = sn.claimedtype || sn.type || '?';
+      const host = sn.host || 'Galaxie inconnue';
+      const ra = sn.ra ? parseFloat(sn.ra).toFixed(4) : '?';
+      const dec = sn.dec ? parseFloat(sn.dec).toFixed(4) : '?';
+      const disc = sn.discoverydate || '?';
+      html += `
+        <div class="supernova-item">
+          <strong>${name}</strong>
+          <span class="supernova-type">Type ${type}</span>
+          <div class="meta" style="margin-top: 10px;">
+            🌌 ${host}<br>
+            📍 RA ${ra}° / Dec ${dec}°<br>
+            📅 ${disc}
+          </div>
+          <a href="https://www.supernovae.space/o/${name}" target="_blank" style="font-size: 0.9em; margin-top: 5px; display: inline-block;">→ Voir sur OAC</a>
+        </div>`;
+    });
+    container.innerHTML = html;
+  } catch (e) {
+    apiStatus.supernovae = 'error';
+    updateApiStatus();
+    container.innerHTML = `<div class="error">
+      ⚠️ Impossible de charger les données de supernovae (${e.message}).<br>
+      <strong>Solutions :</strong><br>
+      • Consultez <a href="https://www.supernovae.space" target="_blank">supernovae.space</a> directement<br>
+      • L'API peut être temporairement indisponible
+    </div>`;
+  }
+}
+
+// === 3D ===
+let scene, camera, renderer, particles = [], autoRotate = true;
+
+function init3D() {
+  const container = document.getElementById('collision-3d');
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0820);
+  scene.fog = new THREE.Fog(0x0a0820, 20, 60);
+
+  camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+  camera.position.set(0, 0, 30);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  container.appendChild(renderer.domElement);
+
+  const detectorGeom = new THREE.CylinderGeometry(10, 10, 20, 32, 1, true);
+  const detectorMat = new THREE.MeshBasicMaterial({
+    color: 0xa78bfa,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.15
+  });
+  const detector = new THREE.Mesh(detectorGeom, detectorMat);
+  detector.rotation.x = Math.PI / 2;
+  scene.add(detector);
+
+  for (let i = -8; i <= 8; i += 4) {
+    const ringGeom = new THREE.RingGeometry(9.9, 10.1, 32);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, side: THREE.DoubleSide, transparent: true, opacity: 0.3 });
+    const ring = new THREE.Mesh(ringGeom, ringMat);
+    ring.position.z = i;
+    scene.add(ring);
+  }
+
+  const centerGeom = new THREE.SphereGeometry(0.5, 16, 16);
+  const centerMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+  const center = new THREE.Mesh(centerGeom, centerMat);
+  scene.add(center);
+
+  createBeamParticles();
+
+  let isDragging = false;
+  let previousMousePosition = { x: 0, y: 0 };
+
+  renderer.domElement.addEventListener('mousedown', () => { isDragging = true; });
+  renderer.domElement.addEventListener('mousemove', (e) => {
+    if (isDragging) {
+      scene.rotation.y += (e.offsetX - previousMousePosition.x) * 0.01;
+      scene.rotation.x += (e.offsetY - previousMousePosition.y) * 0.01;
+    }
+    previousMousePosition = { x: e.offsetX, y: e.offsetY };
+  });
+  renderer.domElement.addEventListener('mouseup', () => { isDragging = false; });
+  renderer.domElement.addEventListener('wheel', (e) => {
+    camera.position.z += e.deltaY * 0.05;
+    camera.position.z = Math.max(10, Math.min(100, camera.position.z));
+  });
+
+  setTimeout(triggerCollision, 1000);
+  animate();
+}
+
+function createBeamParticles() {
+  const beamGeom = new THREE.SphereGeometry(0.3, 16, 16);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+  const beam1 = new THREE.Mesh(beamGeom, beamMat);
+  beam1.position.set(0, 0, -25);
+  beam1.userData = { velocity: new THREE.Vector3(0, 0, 0.5), type: 'beam' };
+  scene.add(beam1);
+  particles.push(beam1);
+
+  const beam2 = new THREE.Mesh(beamGeom, beamMat);
+  beam2.position.set(0, 0, 25);
+  beam2.userData = { velocity: new THREE.Vector3(0, 0, -0.5), type: 'beam' };
+  scene.add(beam2);
+  particles.push(beam2);
+}
+
+function triggerCollision() {
+  particles = particles.filter(p => {
+    if (p.userData.type === 'collision') { scene.remove(p); return false; }
+    return true;
+  });
+
+  particles.forEach(p => {
+    if (p.userData.type === 'beam') p.position.z = p.position.z < 0 ? -25 : 25;
+  });
+
+  const colors = [0xf472b6, 0x60a5fa, 0xa78bfa, 0xfbbf24, 0x34d399, 0xf87171];
+  const numParticles = 30 + Math.floor(Math.random() * 20);
+
+  for (let i = 0; i < numParticles; i++) {
+    const size = 0.1 + Math.random() * 0.3;
+    const geom = new THREE.SphereGeometry(size, 8, 8);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colors[Math.floor(Math.random() * colors.length)],
+      transparent: true,
+      opacity: 0.9
+    });
+    const particle = new THREE.Mesh(geom, mat);
+    particle.position.set(0, 0, 0);
+
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.random() * Math.PI;
+    const speed = 0.1 + Math.random() * 0.3;
+    const velocity = new THREE.Vector3(
+      speed * Math.sin(phi) * Math.cos(theta),
+      speed * Math.sin(phi) * Math.sin(theta),
+      speed * Math.cos(phi)
+    );
+
+    particle.userData = {
+      velocity: velocity,
+      type: 'collision',
+      life: 100 + Math.random() * 100,
+      maxLife: 100 + Math.random() * 100
+    };
+
+    scene.add(particle);
+    particles.push(particle);
+  }
+}
+
+function toggleRotation() { autoRotate = !autoRotate; }
+function resetCamera() { camera.position.set(0, 0, 30); scene.rotation.set(0, 0, 0); }
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (autoRotate) scene.rotation.y += 0.003;
+
+  particles.forEach((p, index) => {
+    p.position.add(p.userData.velocity);
+    if (p.userData.type === 'collision') {
+      p.userData.life--;
+      p.material.opacity = (p.userData.life / p.userData.maxLife) * 0.9;
+      if (p.userData.life <= 0) { scene.remove(p); particles.splice(index, 1); }
+    }
+    if (p.userData.type === 'beam') {
+      if (p.position.z > 25) p.position.z = -25;
+      if (p.position.z < -25) p.position.z = 25;
+    }
+  });
+
+  renderer.render(scene, camera);
+}
+
+// === QUIZ ===
+const quizQuestions = [
+  { question: "Quelle est la particule la plus lourde du Modèle Standard ?", options: ["Boson de Higgs", "Quark top", "Boson Z", "Quark bottom"], correct: 1, explanation: "Le quark top a une masse d'environ 173 GeV/c² !" },
+  { question: "Quelle force est responsable de la radioactivité bêta ?", options: ["Électromagnétique", "Forte", "Faible", "Gravité"], correct: 2, explanation: "La force faible, médiée par les bosons W et Z." },
+  { question: "Combien de saveurs de quarks existent ?", options: ["4", "5", "6", "8"], correct: 2, explanation: "6 saveurs : up, down, charm, strange, top, bottom." },
+  { question: "Quelle particule donne leur masse aux autres ?", options: ["Photon", "Gluon", "Boson de Higgs", "Neutrino"], correct: 2, explanation: "Le boson de Higgs, découvert en 2012 au CERN." },
+  { question: "Quelle est la circonférence du LHC ?", options: ["7 km", "17 km", "27 km", "37 km"], correct: 2, explanation: "27 km, le plus grand accélérateur du monde." },
+  { question: "Quelle particule a une masse quasi nulle ?", options: ["Électron", "Muon", "Neutrino", "Photon"], correct: 2, explanation: "Les neutrinos ont une masse < 1 eV/c²." },
+  { question: "Constituants du proton ?", options: ["2 up + 1 down", "1 up + 2 down", "3 charm", "2 électrons + 1 neutron"], correct: 0, explanation: "Le proton = uud, lié par des gluons." },
+  { question: "Expériences ayant découvert le Higgs ?", options: ["ALICE et LHCb", "ATLAS et CMS", "OPAL et DELPHI", "D0 et CDF"], correct: 1, explanation: "ATLAS et CMS, le 4 juillet 2012." },
+  { question: "Quelle force lie les quarks ?", options: ["Électromagnétique", "Faible", "Forte", "Gravité"], correct: 2, explanation: "La force forte, médiée par les gluons." },
+  { question: "Vitesse des protons dans le LHC ?", options: ["90%", "99%", "99.99%", "99.9999991%"], correct: 3, explanation: "99.9999991% de la vitesse de la lumière !" },
+  { question: "Combien de leptons chargés ?", options: ["2", "3", "4", "6"], correct: 1, explanation: "3 : électron, muon, tau." },
+  { question: "Invention majeure du CERN en 1989 ?", options: ["Transistor", "World Wide Web", "Laser", "GPS"], correct: 1, explanation: "Tim Berners-Lee a inventé le Web au CERN." }
+];
+
+let score = 0, totalQuestions = 0, currentQuestion = null, answered = false;
+
+function nextQuestion() {
+  answered = false;
+  currentQuestion = quizQuestions[Math.floor(Math.random() * quizQuestions.length)];
+  document.getElementById('quiz-question').textContent = currentQuestion.question;
+  document.getElementById('quiz-feedback').innerHTML = '';
+  const optionsContainer = document.getElementById('quiz-options');
+  optionsContainer.innerHTML = '';
+  currentQuestion.options.forEach((option, index) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = option;
+    btn.onclick = () => checkAnswer(index, btn);
+    optionsContainer.appendChild(btn);
+  });
+}
+
+function checkAnswer(selectedIndex, btn) {
+  if (answered) return;
+  answered = true;
+  totalQuestions++;
+  const options = document.querySelectorAll('.quiz-option');
+  options.forEach(opt => opt.disabled = true);
+  if (selectedIndex === currentQuestion.correct) {
+    score++;
+    btn.classList.add('correct');
+    document.getElementById('quiz-feedback').innerHTML = `<div class="quiz-feedback feedback-correct">✅ Correct ! ${currentQuestion.explanation}</div>`;
+  } else {
+    btn.classList.add('wrong');
+    options[currentQuestion.correct].classList.add('correct');
+    document.getElementById('quiz-feedback').innerHTML = `<div class="quiz-feedback feedback-wrong">❌ Incorrect. ${currentQuestion.explanation}</div>`;
+  }
+  document.getElementById('score').textContent = score;
+  document.getElementById('total').textContent = totalQuestions;
+}
+
+// === INIT ===
+updateApiStatus();
+loadCernData();
+loadArxivData();
+loadUsgsData();
+loadSupernovaeData();
+
+const observer = new MutationObserver((mutations) => {
+  mutations.forEach((mutation) => {
+    if (mutation.target.id === 'collision3d' && mutation.target.classList.contains('active')) {
+      if (!scene) init3D();
+    }
+  });
+});
+document.querySelectorAll('.section').forEach(section => {
+  observer.observe(section, { attributes: true, attributeFilter: ['class'] });
+});
+</script>
+
+</body>
+</html>
